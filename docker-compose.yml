@@ -1,0 +1,56 @@
+```yaml
+version: '3.5'
+
+services:
+  # 1. Database Service (MySQL)
+  mysql-server:
+    image: mysql:8.0
+    container_name: zabbix-mysql
+    command: --default-authentication-plugin=mysql_native_password
+    environment:
+      - MYSQL_DATABASE=zabbix
+      - MYSQL_USER=zabbix
+      - MYSQL_PASSWORD=zabbix_pwd
+      - MYSQL_ROOT_PASSWORD=root_pwd
+    volumes:
+      - ./zbx_env/mysql:/var/lib/mysql
+    networks:
+      - zabbix-net
+
+  # 2. Zabbix Server Core
+  zabbix-server:
+    image: zabbix/zabbix-server-mysql:ubuntu-6.0-latest
+    container_name: zabbix-server
+    ports:
+      - "10051:10051"
+    environment:
+      - DB_SERVER_HOST=mysql-server
+      - MYSQL_DATABASE=zabbix
+      - MYSQL_USER=zabbix
+      - MYSQL_PASSWORD=zabbix_pwd
+    depends_on:
+      - mysql-server
+    networks:
+      - zabbix-net
+
+  # 3. Zabbix Web Interface (Dashboard)
+  zabbix-web-nginx:
+    image: zabbix/zabbix-web-nginx-mysql:ubuntu-6.0-latest
+    container_name: zabbix-web
+    ports:
+      - "8080:8080"
+    environment:
+      - ZBX_SERVER_HOST=zabbix-server
+      - DB_SERVER_HOST=mysql-server
+      - MYSQL_DATABASE=zabbix
+      - MYSQL_USER=zabbix
+      - MYSQL_PASSWORD=zabbix_pwd
+    depends_on:
+      - zabbix-server
+    networks:
+      - zabbix-net
+
+# Define Network
+networks:
+  zabbix-net:
+    driver: bridge
